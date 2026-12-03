@@ -121,7 +121,7 @@ public class MultitoolItem extends Item {
         Vec3 stopPos = wielder.getLookAngle().scale(hitDistance).add(eyePosition);
         AABB scanBox = new AABB(eyePosition, stopPos);
 
-        EntityHitResult entityCastResult = ProjectileUtil.getEntityHitResult(wielder, eyePosition, stopPos, scanBox, e -> !e.isSpectator() && e.isPickable(), hitDistance);
+        EntityHitResult entityCastResult = ProjectileUtil.getEntityHitResult(wielder, eyePosition, stopPos, scanBox, e -> !e.isSpectator() && e.isPickable(), hitDistance * hitDistance);
         if (entityCastResult == null) {
             return levelPick;
         }
