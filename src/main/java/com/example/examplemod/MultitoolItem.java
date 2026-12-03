@@ -180,7 +180,7 @@ public class MultitoolItem extends Item {
         long ticksElapsed = gameTime - stack.getOrDefault(ExampleMod.LASER_MINE_START_TIME, level.getGameTime());
         int destroyStage = getBreakStage(ticksElapsed, ticksToBreaking);
 
-        if (wielder instanceof Player player) player.displayClientMessage(Component.literal("ticksToBreaking %s, ticksElapsed %s, destroyStage %s".formatted(ticksToBreaking, ticksElapsed, destroyStage)), true);
+        // if (wielder instanceof Player player) player.displayClientMessage(Component.literal("ticksToBreaking %s, ticksElapsed %s, destroyStage %s".formatted(ticksToBreaking, ticksElapsed, destroyStage)), true);
 
         if (destroyStage >= DESTROY_STAGES) {
             level.destroyBlock(blockHitResult.getBlockPos(), true, wielder);
