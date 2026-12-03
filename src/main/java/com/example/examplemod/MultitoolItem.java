@@ -1,5 +1,6 @@
 package com.example.examplemod;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ public class MultitoolItem extends Item {
     public final int hitDistance;
     private final int useDurationTicks;
     private final int ticksBeforeOverheat;
+    private static final int DESTROY_STAGES = 10;
 
     public MultitoolItem(Properties properties) {
         super(properties);
@@ -54,7 +56,7 @@ public class MultitoolItem extends Item {
         float heatPenalty = this.getExhaustion(itemstack, level.getGameTime(), 0f); // Didn't wait for cooldown to finish
         int tickPenalty = Mth.ceil(Math.clamp(heatPenalty, 0L, 1L) * this.ticksBeforeOverheat);
 
-        itemstack.set(ExampleMod.LASER_START_TIME, level.getGameTime() - tickPenalty);
+        itemstack.set(ExampleMod.LASER_FIRE_START_TIME, level.getGameTime() - tickPenalty);
         itemstack.remove(ExampleMod.LASER_COOLDOWN);
         return InteractionResultHolder.consume(itemstack);
     }
@@ -62,13 +64,19 @@ public class MultitoolItem extends Item {
     @Override
     public void onUseTick(Level level, LivingEntity wielder, ItemStack stack, int remainingUseDuration) {
         if (this.getExhaustion(stack, level.getGameTime(), 0f) >= 1) {
-            if (!level.isClientSide) stack.remove(ExampleMod.LASER_HIT);
+            if (!level.isClientSide) {
+                stack.remove(ExampleMod.LASER_HIT);
+                this.clearMining(level, wielder, stack);
+            }
             return;
         }
 
         HitResult nearestHit = this.getNearestHit(wielder);
 
-        if (nearestHit.getType() == HitResult.Type.MISS) return;
+        if (nearestHit.getType() == HitResult.Type.MISS) {
+            if (!level.isClientSide) this.clearMining(level, wielder, stack);
+            return;
+        }
 
         Vec3 hitLocation = nearestHit.getLocation();
 
@@ -84,9 +92,18 @@ public class MultitoolItem extends Item {
             }
 
             if (nearestHit instanceof BlockHitResult blockHitResult) {
-                level.destroyBlock(blockHitResult.getBlockPos(), true, wielder);
+                this.miningBlock(level, wielder, blockHitResult, stack);
+            } else if (nearestHit instanceof EntityHitResult entityHitResult) {
+                this.beamEntity(level, wielder, entityHitResult, stack);
             }
         }
+    }
+
+    private void beamEntity(Level level, LivingEntity wielder, EntityHitResult entityHitResult, ItemStack stack) {
+        this.clearMining(level, wielder, stack);
+
+        Entity entity = entityHitResult.getEntity();
+        entity.hurt(wielder instanceof Player player ? entity.damageSources().playerAttack(player) : entity.damageSources().mobAttack(wielder), this.getDamage(stack));
     }
 
     @Override
@@ -94,7 +111,7 @@ public class MultitoolItem extends Item {
         stack.set(ExampleMod.LASER_COOLDOWN, new LaserCooldown(stack, entity.level()));
 
         stack.remove(ExampleMod.LASER_HIT);
-        stack.remove(ExampleMod.LASER_START_TIME);
+        stack.remove(ExampleMod.LASER_FIRE_START_TIME);
     }
 
     private HitResult getNearestHit(LivingEntity wielder) {
@@ -129,13 +146,62 @@ public class MultitoolItem extends Item {
             return Mth.clamp(ret, 0, 1);
         }
 
-        if (!stack.has(ExampleMod.LASER_START_TIME)) return 0;
+        if (!stack.has(ExampleMod.LASER_FIRE_START_TIME)) return 0;
 
-        long timeSinceLaserStart = gameTime - stack.getOrDefault(ExampleMod.LASER_START_TIME, gameTime);
+        long timeSinceLaserStart = gameTime - stack.getOrDefault(ExampleMod.LASER_FIRE_START_TIME, gameTime);
         return Mth.clamp((timeSinceLaserStart + deltaTime) / this.ticksBeforeOverheat, 0, 1);
     }
 
     public static float getExhaustionStatic(ItemStack stack, long gameTime, float deltaTime) {
         return stack.getItem() instanceof MultitoolItem item ? item.getExhaustion(stack, gameTime, deltaTime) : 0f;
+    }
+
+    private void miningBlock(Level level, LivingEntity wielder, BlockHitResult blockHitResult, ItemStack stack) {
+        // level.destroyBlock(blockHitResult.getBlockPos(), true, wielder);
+
+        BlockPos hitPos = blockHitResult.getBlockPos();
+        BlockState blockState = level.getBlockState(blockHitResult.getBlockPos());
+        float hardness = blockState.getDestroySpeed(level, hitPos);
+
+        if (blockState.isAir() || hardness < 0) {
+            this.clearMining(level, wielder, stack);
+            return;
+        }
+
+        BlockPos trackedPos = stack.get(ExampleMod.LASER_BLOCK);
+        long gameTime = level.getGameTime();
+        if (trackedPos == null || !trackedPos.equals(hitPos)) {
+            this.clearMining(level, wielder, stack);
+            stack.set(ExampleMod.LASER_BLOCK, hitPos);
+            stack.set(ExampleMod.LASER_MINE_START_TIME, gameTime);
+        }
+
+        float ticksToBreaking = Math.max(1f, hardness * this.ticksPerHardness(stack));
+        long ticksElapsed = gameTime - stack.getOrDefault(ExampleMod.LASER_MINE_START_TIME, level.getGameTime());
+        int destroyStage = getBreakStage(ticksElapsed, ticksToBreaking);
+
+        if (wielder instanceof Player player) player.displayClientMessage(Component.literal("ticksToBreaking %s, ticksElapsed %s, destroyStage %s".formatted(ticksToBreaking, ticksElapsed, destroyStage)), true);
+
+        if (destroyStage >= DESTROY_STAGES) {
+            level.destroyBlock(blockHitResult.getBlockPos(), true, wielder);
+            this.clearMining(level, wielder, stack);
+        } else if (ticksElapsed == 0 || destroyStage != getBreakStage(ticksElapsed - 1, ticksToBreaking)) {
+            level.destroyBlockProgress(1 - wielder.getId(), hitPos, destroyStage);
+        }
+    }
+
+    private static int getBreakStage(long ticksElapsed, float ticksToBreaking) {
+        return Mth.floor(ticksElapsed * DESTROY_STAGES / ticksToBreaking);
+    }
+
+    private void clearMining(Level level, LivingEntity wielder, ItemStack stack) {
+        stack.remove(ExampleMod.LASER_MINE_START_TIME);
+        BlockPos pos = stack.remove(ExampleMod.LASER_BLOCK);
+        if (pos == null) return;
+        level.destroyBlockProgress(1 - wielder.getId(), pos, -1);
+    }
+
+    private float ticksPerHardness(ItemStack stack) {
+        return 5f; // TODO change to attribute
     }
 }
