@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
 
 import java.util.Set;
 
@@ -63,6 +64,7 @@ public class MultiToolRenderer extends BlockEntityWithoutLevelRenderer {
 
     private void renderToolModel(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay, float heatLevel) {
         ExampleModClient.setLaserHeatUniform(heatLevel);
+        ExampleModClient.setInversePoseUniform(new Matrix4f(poseStack.last().pose()).invert());
 
         poseStack.pushPose();
         poseStack.translate(0.5, 0.5, 0.5);
@@ -76,7 +78,7 @@ public class MultiToolRenderer extends BlockEntityWithoutLevelRenderer {
         poseStack.popPose();
 
         if (buffer instanceof MultiBufferSource.BufferSource bufferSource) {
-            // bufferSource.endLastBatch(); // Draw immediate, before uniforms get re-written
+            bufferSource.endLastBatch(); // Draw immediate, before uniforms get re-written
         }
     }
 

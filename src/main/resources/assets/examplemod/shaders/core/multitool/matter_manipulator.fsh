@@ -19,6 +19,7 @@ in vec4 vertexColor;
 in vec4 lightMapColor;
 in vec4 overlayColor;
 in vec2 texCoord0;
+in vec3 localPos;
 
 out vec4 fragColor;
 
@@ -187,14 +188,6 @@ float fbmNoise4D(vec3 coords, float time) {
     return f;
 }
 
-float linearDepth(float fragDepth) {
-    float normalizedZ = fragDepth * 2.0 - 1.0;
-
-    if (ProjMat[3][3] == 1.0) return (ProjMat[3][2] - normalizedZ) / ProjMat[2][2]; // Already isometric
-
-    return ProjMat[3][2] / (normalizedZ + ProjMat[2][2]); // Normalize depth in perspective projection
-}
-
 void main() {
     vec4 color = texture(Sampler0, texCoord0);
     if (color.a < 0.1) {
@@ -203,7 +196,7 @@ void main() {
 
     float seconds = GameTime * 1200.0; // GameTime's domain is a fraction spanning a daycycle, convert into seconds
 
-    vec3 noisePos = vec3(gl_FragCoord.xy, linearDepth(gl_FragCoord.z)) * 0.000625;
+    vec3 noisePos = localPos * 0.25;
 
     // Two fractial simplex noises
     vec2 sNoise2D = vec2(

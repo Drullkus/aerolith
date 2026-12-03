@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import org.joml.Matrix4f;
 
 import java.io.IOException;
 
@@ -86,6 +87,10 @@ public class ExampleModClient {
 
     public static void setLaserHeatUniform(float laserHeat) {
         matterManipulatorAdditionalLayer.getUniform("LaserHeat").set(laserHeat);
+    }
+
+    public static void setInversePoseUniform(Matrix4f inversePose) {
+        matterManipulatorAdditionalLayer.getUniform("InversePose").set(inversePose);
     }
 
 }
