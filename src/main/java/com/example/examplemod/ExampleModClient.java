@@ -93,4 +93,8 @@ public class ExampleModClient {
         matterManipulatorAdditionalLayer.getUniform("InversePose").set(inversePose);
     }
 
+    public static void setNoiseSeedUniform(float noiseSeed) {
+        matterManipulatorAdditionalLayer.getUniform("NoiseSeed").set(noiseSeed);
+    }
+
 }

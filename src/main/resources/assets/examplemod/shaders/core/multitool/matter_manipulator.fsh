@@ -11,6 +11,7 @@ uniform vec4 FogColor;
 uniform float GameTime;
 uniform vec2 ScreenSize;
 uniform float LaserHeat;
+uniform float NoiseSeed;
 
 uniform mat4 ProjMat;
 
@@ -194,7 +195,7 @@ void main() {
         discard;
     }
 
-    float seconds = GameTime * 1200.0; // GameTime's domain is a fraction spanning a daycycle, convert into seconds
+    float seconds = GameTime * 1200.0 + NoiseSeed * 512.0; // GameTime's domain is a fraction spanning a daycycle, convert into seconds
 
     vec3 noisePos = localPos * 0.25;
 

@@ -1,5 +1,6 @@
 package com.example.examplemod;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -68,6 +69,7 @@ public class ExampleMod {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> LASER_MINE_START_TIME = DATA_COMPONENTS.register("laser_mine", () -> DataComponentType.<Long>builder().persistent(Util.longRange(0, Long.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_LONG).build());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserCooldown>> LASER_COOLDOWN = DATA_COMPONENTS.register("laser_cooldown", () -> DataComponentType.<LaserCooldown>builder().persistent(LaserCooldown.CODEC).networkSynchronized(LaserCooldown.STREAM_CODEC).build());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlockPos>> LASER_BLOCK = DATA_COMPONENTS.register("laser_block", () -> DataComponentType.<BlockPos>builder().persistent(BlockPos.CODEC).networkSynchronized(BlockPos.STREAM_CODEC).build());
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> NOISE_SEED = DATA_COMPONENTS.register("noise_seed", () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.INT).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.

@@ -65,6 +65,7 @@ public class MultiToolRenderer extends BlockEntityWithoutLevelRenderer {
     private void renderToolModel(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay, float heatLevel) {
         ExampleModClient.setLaserHeatUniform(heatLevel);
         ExampleModClient.setInversePoseUniform(new Matrix4f(poseStack.last().pose()).invert());
+        ExampleModClient.setNoiseSeedUniform((stack.getOrDefault(ExampleMod.NOISE_SEED, 0) & 0xFFFF) / ((float) 0xFFFF));
 
         poseStack.pushPose();
         poseStack.translate(0.5, 0.5, 0.5);

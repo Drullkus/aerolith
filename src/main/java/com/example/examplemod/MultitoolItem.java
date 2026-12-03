@@ -38,6 +38,15 @@ public class MultitoolItem extends Item {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+
+        if (!level.isClientSide && !stack.has(ExampleMod.NOISE_SEED)) {
+            stack.set(ExampleMod.NOISE_SEED, level.random.nextInt());
+        }
+    }
+
+    @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.NONE;
     }
